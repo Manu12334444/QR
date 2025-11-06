@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Docu-QR — Inventario y Control de Bienes</title>
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Librerías (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/jsqr/dist/jsQR.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="logo">QR</div>
+    <div class="title-block">
+      <h1>Docu-QR</h1>
+      <p class="subtitle">Inventario y Control de Bienes Municipales</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Panel lateral -->
+    <aside class="panel left">
+      <section class="card">
+        <h3>QR — Almacén</h3>
+        <div class="qr-wrap">
+          <div id="qrcanvas-almacen" class="qr-box"></div>
+          <div class="qr-info">
+            <div class="muted small">Escanea para abrir la lista del almacén</div>
+            <div class="muted tiny" id="url-almacen"></div>
+            <div class="space"></div>
+            <div class="controls wrap">
+              <button id="btn-open-almacen" class="btn full">Abrir</button>
+              <button id="btn-scan" class="btn ghost full">Escanear QR</button>
+              <button id="btn-stop-scan" class="btn ghost full" style="display:none">Detener cámara</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card cubiculos-card">
+        <h3>QR — Cubículos</h3>
+        <div id="cubiculos-list" class="cubiculos-list"></div>
+
+        <div class="controls wrap">
+          <button id="btn-add-sample" class="btn full">Cargar ejemplo</button>
+          <button id="btn-new-cub" class="btn ghost full">Nuevo cubículo</button>
+          <button id="btn-clear" class="btn ghost full">Limpiar</button>
+        </div>
+
+        <div class="card small muted">
+          Exporta / importa respaldo (JSON)
+        </div>
+        <div class="row wrap">
+          <button id="btn-export" class="btn full">Exportar JSON</button>
+          <input id="import-file" type="file" accept=".json" class="full" />
+        </div>
+      </section>
+
+      <section class="card small muted">
+        <strong>Nota:</strong> Usa HTTPS para activar la cámara (Android/iPhone).
+      </section>
+    </aside>
+
+    <!-- Panel principal -->
+    <section class="panel main" id="main-panel">
+      <!-- Vista principal -->
+      <div id="view-home" class="view">
+        <h2>Panel principal</h2>
+        <p class="muted">
+          Escanea el QR del almacén o el de un cubículo para abrir su lista.  
+          Compatible con dispositivos móviles.
+        </p>
+
+        <div class="stats">
+          <div class="stat card">
+            <div class="stat-num" id="stat-items">0</div>
+            <div class="stat-label">Artículos</div>
+          </div>
+          <div class="stat card">
+            <div class="stat-num" id="stat-employees">0</div>
+            <div class="stat-label">Cubículos</div>
+          </div>
+          <div class="stat card">
+            <div class="stat-num" id="stat-assignments">0</div>
+            <div class="stat-label">Bienes asignados</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Instrucciones</h3>
+          <ol>
+            <li>Coloca un único QR en el almacén (<code>#list/almacen</code>).</li>
+            <li>Coloca un QR en cada cubículo (<code>#list/&lt;id&gt;</code>).</li>
+            <li>Escanea o pulsa “Abrir” para editar los datos.</li>
+            <li>Usa Exportar / Importar para respaldos.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Vista Almacén -->
+      <div id="view-almacen" class="view" style="display:none">
+        <div class="view-header wrap">
+          <h2>Almacén — Inventario</h2>
+          <button id="btn-back-home" class="btn ghost small-btn">Volver</button>
+        </div>
+
+        <div class="card">
+          <h4>Agregar o actualizar artículo</h4>
+          <div class="row wrap">
+            <div class="col full"><label>Nombre</label>
+              <input id="new-name" type="text" placeholder="Plumas, Correctores..." /></div>
+            <div><label>Cantidad</label><input id="new-qty" type="number" min="1" value="1" /></div>
+            <div><label>Unidad</label>
+              <select id="new-unit">
+                <option>pieza</option><option>paquete</option>
+              </select>
+            </div>
+          </div>
+          <button id="btn-add-item" class="btn full">Agregar / Sumar</button>
+        </div>
+
+        <div class="card table-responsive">
+          <h4>Lista de artículos</h4>
+          <table id="table-items">
+            <thead>
+              <tr><th>Artículo</th><th>Cant.</th><th>Unidad</th><th>Estado</th><th>Obs</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Vista Cubículo -->
+      <div id="view-cubiculo" class="view" style="display:none">
+        <div class="view-header wrap">
+          <h2 id="cubiculo-title">Cubículo —</h2>
+          <button id="btn-back-home-2" class="btn ghost small-btn">Volver</button>
+        </div>
+
+        <div class="card">
+          <h4>Agregar bien</h4>
+          <div class="row wrap">
+            <div class="col full"><label>Bien</label><input id="assign-name" type="text" placeholder="Laptop, silla..." /></div>
+            <div><label>Folio</label><input id="assign-folio" type="text" placeholder="15384" /></div>
+            <div><label>Estado</label><select id="assign-state"><option>Bueno</option><option>Regular</option><option>Malo</option></select></div>
+          </div>
+          <input id="assign-obs" placeholder="Observación (opcional)" class="full" />
+          <button id="btn-assign-item" class="btn full">Asignar</button>
+        </div>
+
+        <div class="card table-responsive">
+          <h4>Bienes asignados</h4>
+          <table id="table-assignments">
+            <thead><tr><th>Empleado</th><th>Folio</th><th>Bien</th><th>Estado</th><th>Obs</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Docu-QR · Sistema local · San Pedro Garza García
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
